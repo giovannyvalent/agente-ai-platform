@@ -365,7 +365,16 @@ app.post("/api/webhook/whatsapp/am-ops", async (req: Request, res: Response) => 
 // Webhook de entrada da instância Z-API da Anser — grupos de cliente
 // monitorados (agents/anser-ops/config.ts + tabela anser_groups).
 // Configurar na Z-API: https://SEU-DEPLOY.vercel.app/api/webhook/whatsapp/anser-ops
+//
+// PAUSADO (2026-11-30, pedido explícito do usuário) — reconhece a mensagem
+// pra Z-API parar de reenviar, mas não loga nem processa nada enquanto true.
+// Pra retomar: mudar pra false, commitar e dar push.
+const ANSER_PAUSED = true;
 app.post("/api/webhook/whatsapp/anser-ops", async (req: Request, res: Response) => {
+  if (ANSER_PAUSED) {
+    res.status(200).json({ ok: true, paused: true });
+    return;
+  }
   const payload = req.body as ZApiPayload;
   // DEBUG TEMPORÁRIO (2026-11-17) — registra toda chamada recebida, antes de
   // qualquer validação, pra investigar por que mensagens reais não estavam
@@ -397,6 +406,10 @@ app.post("/api/webhook/whatsapp/anser-ops", async (req: Request, res: Response) 
 app.get("/api/debug/anser/sweep-sla", async (req: Request, res: Response) => {
   if (!checkDebugSecret(req)) {
     res.status(401).json({ ok: false });
+    return;
+  }
+  if (ANSER_PAUSED) {
+    res.status(200).json({ ok: true, paused: true, checked: 0, alertsSent: 0 });
     return;
   }
   try {
